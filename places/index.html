@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Места 1–2 Царств</title>
+<link href="https://fonts.googleapis.com/css2?family=PT+Serif:wght@400;700&family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: study atlas, calm and exact
+   IDEA: a printed Bible atlas plate with a legend and an index of places
+   PICTURE: the map of the land itself, colour-coded by book, tappable
+   COLOUR and TYPE: sea blue, pale land, ink; blue = 1 Царств, coral = 2 Царств, violet = both; PT Serif + PT Sans
+   LAYOUT: controls, map (pans on phones), info card, index list */
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf8,#111317);--ink:light-dark(#1b1f2a,#e7e9ef);--mute:light-dark(#5d6270,#9aa0ad);--line:light-dark(#d9dbe2,#2c3039);--sea:light-dark(#cfe3f1,#132535);--land:light-dark(#f1f0e6,#1b1d21);--hill:light-dark(#e4e1cf,#23262b);--river:light-dark(#5b97c9,#4d86b8);--b1:light-dark(#185FA5,#6fa8e8);--b2:light-dark(#C2481F,#f08a62);--b3:light-dark(#534AB7,#a39bf0);--card:light-dark(#fff,#181b21)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "PT Sans",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:900px;margin:0 auto;padding:clamp(18px,3vw,36px) max(4vw,14px) 40px}
+h1{font:700 clamp(28px,5vw,40px)/1.05 "PT Serif",serif;margin:0 0 6px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 14px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+button{font:700 15px "PT Sans";min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+button:focus-visible{outline:3px solid var(--b1);outline-offset:2px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mute);margin:4px 0 10px}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--sea)}
+svg{display:block;width:100%;min-width:640px;height:auto}
+svg text{font-family:"PT Sans",sans-serif;font-size:14px;fill:var(--ink);paint-order:stroke;stroke:var(--land);stroke-width:3px;stroke-linejoin:round}
+svg text.reg{font-family:"PT Serif",serif;font-style:italic;fill:var(--mute);font-size:14px;stroke:none}
+svg text.sea{fill:var(--river);stroke:none;font-family:"PT Serif",serif;font-style:italic}
+.pt{cursor:pointer}.pt circle{stroke:var(--land);stroke-width:2}.pt circle.hit{stroke:none}
+.pt.on circle{stroke:var(--ink);stroke-width:3}
+.hint{font-size:14px;color:var(--mute);margin:6px 0 0}
+.info{margin:14px 0;padding:14px 16px;border:1px solid var(--line);border-left:5px solid var(--c,var(--line));border-radius:0;background:var(--card);min-height:84px}
+.info h2{font:700 21px/1.2 "PT Serif",serif;margin:0 0 4px}
+.info .ref{color:var(--mute);font-size:14px;margin:0 0 4px}
+.info p{margin:0}.info .src{margin-top:8px;font-size:14px;color:var(--mute)}.info a{color:var(--b1)}
+h3{font:700 20px "PT Serif",serif;margin:22px 0 8px}
+.list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.list li{border-bottom:1px solid var(--line)}
+.list button{all:unset;display:grid;grid-template-columns:14px minmax(0,1fr);gap:10px;width:100%;padding:10px 2px;cursor:pointer;box-sizing:border-box}
+.list button:focus-visible{outline:3px solid var(--b1)}
+.dot{width:12px;height:12px;border-radius:50%;margin-top:6px;background:var(--c)}
+.list b{font-weight:700}.list small{display:block;color:var(--mute);font-size:14px}
+.mode{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}.mode button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.prog{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mute);margin:10px 0 6px}.bar{flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--ink);width:0}
+.nav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}.nav button{font-size:18px;min-height:54px}.nav .next{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.jump{display:flex;gap:10px;align-items:center;margin-top:10px;font-size:14px;color:var(--mute)}.jump input{flex:1;accent-color:var(--ink);height:44px}
+@media(prefers-reduced-motion:no-preference){.pulse{animation:pp 1.6s ease-out infinite;transform-box:fill-box;transform-origin:center}@keyframes pp{0%{opacity:.9;transform:scale(.6)}100%{opacity:0;transform:scale(1.8)}}}
+.note{font-size:14px;color:var(--mute);margin-top:18px}
+@media (min-width:900px){
+html,body{height:100%;overflow:hidden}
+.wrap{max-width:1600px;height:100vh;display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,30vw,440px);grid-template-rows:auto auto auto auto auto auto minmax(0,1fr) auto;column-gap:20px;padding:14px 20px}
+.wrap>h1{grid-column:2;grid-row:1;font-size:26px;margin:0 0 8px}
+.wrap>.sub,.wrap>.hint{display:none}
+.wrap>.note{grid-column:2;grid-row:8;font-size:11px;line-height:1.35;margin:6px 0 0}
+.wrap>.mode{grid-column:2;grid-row:2;margin:0 0 8px}
+.wrap>.ctrl{grid-column:2;grid-row:3;margin:0 0 6px}
+.wrap>.legend{grid-column:2;grid-row:4;margin:0 0 4px}
+.wrap>#pnav{grid-column:2;grid-row:5}
+.wrap>#pnav .prog{margin-top:0}
+.wrap>.info{grid-column:2;grid-row:6;margin:10px 0}
+.wrap>#listbox{grid-column:2;grid-row:7;min-height:0;overflow:auto}
+.wrap>#listbox h3{margin-top:4px}
+.wrap>.scroll{grid-column:1;grid-row:1/-1;min-height:0;height:100%;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.scroll svg{min-width:0;width:100%;height:100%}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Места из 1 и 2 Царств</h1>
+<p class="sub">«Все места» — нажимай на любую точку. «Путь по порядку» — листай места в порядке первого упоминания в книгах. Названия по Синодальному переводу.</p>
+<div class="mode" role="group" aria-label="Режим"><button id="mAllP" aria-pressed="true">Все места</button><button id="mPath" aria-pressed="false">Путь по порядку</button></div>
+<div class="ctrl" role="group" aria-label="Масштаб карты"><button id="vAll" aria-pressed="true">Вся страна</button><button id="vZoom" aria-pressed="false">Центр крупно (земля Вениамина)</button></div>
+<div class="legend"><span style="--c:var(--b1)">1 Царств</span><span style="--c:var(--b2)">2 Царств</span><span style="--c:var(--b3)">обе книги</span></div>
+<div class="scroll"><svg id="map" role="img" aria-label="Карта мест из книг 1 и 2 Царств"></svg></div>
+<p class="hint">На телефоне карту можно сдвигать пальцем влево и вправо.</p>
+<div id="pnav" hidden><div class="prog"><span id="cnt">1 / 37</span><div class="bar"><i id="bar"></i></div></div><div class="nav"><button id="prev">← Назад</button><button id="next" class="next">Вперёд →</button></div><div class="jump"><label for="rng">Перейти:</label><input type="range" id="rng" min="1" max="37" step="1" value="1"></div></div>
+<div class="info" id="info"><h2>Выбери место на карте</h2><p>Или нажми на название в списке ниже.</p></div>
+<div id="listbox"><h3>Все места по порядку появления в книгах</h3>
+<ul class="list" id="list"></ul></div>
+<p class="note">Координаты мест взяты из открытой базы <a href="https://www.openbible.info/geo/" style="color:var(--b1)">OpenBible.info Bible Geocoding</a> (лицензия CC BY): для каждого места — наиболее вероятное определение. Там, где у учёных несколько версий, в карточке места указано их число. Береговая линия, реки и моря нарисованы схематично. Ссылки на главы — по Синодальному переводу.</p>
+</div>
+<script>
+{
+const P=[
+["Рама (Рамафаим-Цофим)",31.85434,35.23161,1,"c","r","1 Цар 1:1, 19; 7:17; 8:4; 19:18; 25:1","Родной город Самуила, его дом. Здесь его и похоронили.","1sam.1","Ramah (er-Ram), 3 версии"],
+["Силом",32.055703,35.289536,1,"r","r","1 Цар 1:3; 3:21; 4:3–4","Дом Господень при Илии: молитва Анны, призвание Самуила, оттуда взяли ковчег на войну.","1sam.1","Khirbet Seilun"],
+["Афек",32.105,34.930417,1,"r","r","1 Цар 4:1; 29:1","Стан филистимлян перед битвой, в которой взяли ковчег. Позже здесь они собрались перед битвой на Гелвуе.","1sam.4","Tell Ras el Ain"],
+["Азот",31.7572,34.6578,1,"r","r","1 Цар 5:1–7","Ковчег в капище Дагона; Дагон упал перед ковчегом.","1sam.5","Tel Ashdod"],
+["Геф",31.69972,34.84694,1,"l","r","1 Цар 5:8–9; 17:4; 21:10–15; 27:2–3","Сюда перенесли ковчег из Азота; родина Голиафа; Давид у царя Анхуса.","1sam.5","Tell es Safi, 6 версий"],
+["Аскалон",31.663889,34.545833,3,"r","r","1 Цар 5:10–12; 6:17; 2 Цар 1:20","По Синодальному переводу — третий город, куда отослали ковчег (5:10). Один из пяти городов, пославших золотые наросты. В плаче Давида: «не возвещайте на улицах Аскалона».","1sam.6","Tel Ashkelon"],
+["Вефсамис",31.750621,34.974744,1,"b","r","1 Цар 6:9–20","Сюда коровы привезли ковчег; пострадали те, кто заглянул в него.","1sam.6","Tel Bet Shemesh"],
+["Аккарон",31.7775,34.851944,1,"r","r","1 Цар 6:16–17; 7:14; 17:52","Филистимский город (в других переводах — Екрон). Сюда вернулись пять владетелей, проводив ковчег; до ворот Аккарона гнали филистимлян после победы над Голиафом.","1sam.5","Tel Miqne"],
+["Газа",31.504,34.4644,1,"r","r","1 Цар 6:17","Один из пяти филистимских городов, пославших золотые наросты.","1sam.6","Tell Harube"],
+["Кириаф-Иарим",31.808957,35.10378,3,"l","r","1 Цар 6:21–7:2; 2 Цар 6:2","Ковчег в доме Аминадава около 20 лет. Отсюда Давид повёз его в Иерусалим (в 2 Цар 6:2 — Ваал Иудин).","1sam.7","Deir el Azar"],
+["Массифа",31.885136,35.216417,1,"c","l","1 Цар 7:5–12; 10:17–24","Покаяние и победа над филистимлянами, камень Авен-Езер; избрание Саула жребием.","1sam.7","Tell en Nasbeh, 2 версии"],
+["Вефиль",31.922778,35.241389,1,"c","r","1 Цар 7:16; 10:3","Один из городов, где судил Самуил.","1sam.7","Beitin, 3 версии"],
+["Галгал",31.881883,35.459969,3,"r","r","1 Цар 7:16; 11:14–15; 13:8–14; 15:12–33; 2 Цар 19:15","Саула поставили царём; его самовольная жертва; казнь Агага; здесь встречали Давида после мятежа.","1sam.7","Khirbet el Mefjir, 6 версий"],
+["Вирсавия",31.244722,34.840833,3,"r","r","1 Цар 8:2; 2 Цар 17:11; 24:2–7","Здесь судили сыновья Самуила; граница страны: «от Дана до Вирсавии».","1sam.8","Tel Beer Sheva"],
+["Гива",31.823113,35.230718,3,"c","r","1 Цар 10:26; 11:4; 2 Цар 21:6","Родной город Саула.","1sam.10","Tel el Ful, 3 версии"],
+["Иавис Галаадский",32.40237,35.6823,3,"l","r","1 Цар 11:1–11; 31:11–13; 2 Цар 2:4–7","Саул спас город от Нааса; жители похоронили Саула.","1sam.11","Tell el Maqlub, 3 версии"],
+["Михмас",31.872817,35.276858,1,"c","r","1 Цар 13:2–23; 14:1–31","Стан филистимлян; подвиг Ионафана с оруженосцем.","1sam.13","Mukhmas"],
+["Вифлеем",31.704306,35.207639,3,"r","r","1 Цар 16:1–13; 17:12; 2 Цар 23:14–16","Помазание Давида; вода из колодца вифлеемского.","1sam.16","Bethlehem"],
+["Долина дуба",31.67542,34.99802,1,"r","r","1 Цар 17:1–2, 19","Давид побеждает Голиафа. Филистимляне стояли между Сокхофом и Азеком.","1sam.17","Valley of Elah"],
+["Одоллам",31.651667,35.001667,3,"l","r","1 Цар 22:1–2; 2 Цар 23:13","Пещера, где к Давиду собрались около 400 человек.","1sam.22","Khirbet esh Sheikh Madhkur, 2 версии"],
+["Кеиль",31.6137,35.0036,1,"r","r","1 Цар 23:1–13","Давид спас город от филистимлян.","1sam.23","Khirbet Qila"],
+["Зиф",31.47475,35.13514,1,"r","r","1 Цар 23:14–24; 26:1–12","Пустыня, где Саул искал Давида; Давид взял копьё и сосуд с водой.","1sam.23","пустыня Зиф"],
+["Маон и Кармил",31.409448,35.133839,1,"r","r","1 Цар 23:24–28; 25:2–42","Навал и Авигея.","1sam.25","Tel Main / Khirbet el Kirmil"],
+["Ен-Гадди",31.45,35.383333,1,"r","r","1 Цар 24","В пещере Давид отрезал край одежды Саула и пощадил его.","1sam.24","Ein Gedi"],
+["Секелаг",31.3912,34.6816,3,"r","r","1 Цар 27:6; 30:1–26; 2 Цар 1:1","Город, данный Давиду Анхусом; сожжён амаликитянами.","1sam.27","Tell esh Sharia, 8 версий"],
+["Сонам",32.605633,35.334306,1,"l","r","1 Цар 28:4","Стан филистимлян перед последней битвой Саула (в других переводах — Сунем).","1sam.28","Sulam"],
+["Аэндор",32.643614,35.390222,1,"r","r","1 Цар 28:7–25","Саул у волшебницы.","1sam.28","Khirbet es Safsafa, 5 версий"],
+["гора Гелвуй",32.433889,35.414444,3,"l","r","1 Цар 28:4; 31:1–8; 2 Цар 1:6, 21","Гибель Саула и трёх его сыновей.","1sam.31","Mount Gilboa"],
+["Беф-Сан",32.503611,35.503056,1,"r","r","1 Цар 31:10–12","Тело Саула повесили на стене города, а его оружие положили в капище Астарты.","1sam.31","Tel Bet Shean"],
+["Хеврон",31.525087,35.10222,2,"l","r","2 Цар 2:1–4, 11; 5:1–5; 15:7–10","Давид царствовал над Иудой 7 лет и 6 месяцев; начало мятежа Авессалома.","2sam.2","Tel Rumeida"],
+["Маханаим",32.18575,35.68667,2,"r","r","2 Цар 2:8–9; 17:24–27; 19:32","Столица Иевосфея; здесь Давид укрывался от Авессалома.","2sam.2","Tell edh Dhahab el Gharbi, 6 версий"],
+["Гаваон",31.847451,35.183351,2,"c","l","2 Цар 2:12–17; 20:8–10; 21:1–9","Бой у пруда; Иоав убил Амессая; гаваонитяне.","2sam.2","El Jib"],
+["Гессур",32.766667,35.7,2,"r","r","2 Цар 3:3; 13:37–38; 14:23","Авессалом бежал к Фалмаю, царю Гессурскому.","2sam.13","область Гессур"],
+["Иерусалим (Сион)",31.776667,35.234167,2,"r","r","2 Цар 5:6–9; 6:12–17; 11; 15:14","Давид взял крепость Сион у иевусеев; ковчег; Вирсавия; бегство от Авессалома; гумно Орны.","2sam.5","Jerusalem"],
+["Равва",31.9547,35.9343,2,"l","r","2 Цар 11:1; 12:26–31","Осада столицы аммонитян, во время которой погиб Урия.","2sam.11","Amman"],
+["Фекоя",31.63247,35.21048,2,"r","r","2 Цар 14:2–20","Мудрая женщина, которую Иоав послал к Давиду.","2sam.14","Khirbet Teku’a"],
+["лес Ефремов",32.381111,35.764722,2,"b","r","2 Цар 18:6–17","Битва с войском Авессалома; Авессалом повис на дубе.","2sam.18","лес Ефремов (область)"]];
+const BOOK=["","1 Царств","2 Царств","1 и 2 Царств"],COL=["","var(--b1)","var(--b2)","var(--b3)"];
+const COAST=[[32.9,35.08],[32.83,34.98],[32.75,34.95],[32.6,34.91],[32.4,34.87],[32.2,34.80],[32.05,34.75],[31.9,34.68],[31.75,34.62],[31.6,34.50],[31.45,34.40],[31.32,34.30]];
+const DEAD=[[31.78,35.55],[31.70,35.58],[31.50,35.58],[31.30,35.53],[31.10,35.50],[31.10,35.40],[31.35,35.40],[31.55,35.45],[31.72,35.50]];
+const JORDAN=[[32.70,35.57],[32.55,35.56],[32.40,35.57],[32.25,35.54],[32.10,35.54],[31.95,35.53],[31.78,35.55]];
+const V={all:{n:32.9,s:31.2,w:34.3,e:36.0,K:470},zoom:{n:32.0,s:31.68,w:35.05,e:35.55,K:1604}};
+let view='all',sel=-1,mode='all',step=0;
+const svg=document.getElementById('map');
+function draw(){
+  const v=V[view],kx=v.K*0.848,W=Math.round((v.e-v.w)*kx),H=Math.round((v.n-v.s)*v.K);
+  const X=lon=>(lon-v.w)*kx,Y=lat=>(v.n-lat)*v.K,pt=a=>a.map(p=>X(p[1]).toFixed(1)+','+Y(p[0]).toFixed(1)).join(' ');
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const seaPoly=pt(COAST)+` ${X(34.3-1).toFixed(1)},${Y(31.32).toFixed(1)} ${X(34.3-1).toFixed(1)},${Y(33.5).toFixed(1)} ${X(35.08).toFixed(1)},${Y(33.5).toFixed(1)}`;
+  const landPoly=pt(COAST)+` ${X(31.32>0?34.3:0)},${Y(30.9)} ${X(37)},${Y(30.9)} ${X(37)},${Y(33.5)} ${X(35.08)},${Y(33.5)}`;
+  let s=`<rect width="${W}" height="${H}" fill="var(--sea)"/><polygon points="${landPoly}" fill="var(--land)"/><polygon points="${seaPoly}" fill="var(--sea)"/>`;
+  s+=`<polygon points="${pt(DEAD)}" fill="var(--sea)" stroke="var(--river)" stroke-width="1"/>`;
+  s+=`<ellipse cx="${X(35.59)}" cy="${Y(32.795)}" rx="${0.07*kx}" ry="${0.095*v.K}" fill="var(--sea)" stroke="var(--river)" stroke-width="1"/>`;
+  s+=`<polyline points="${pt(JORDAN)}" fill="none" stroke="var(--river)" stroke-width="${view==='all'?2.5:4}" stroke-linejoin="round"/>`;
+  if(view==='all'){
+    s+=`<text class="sea" x="${X(34.42)}" y="${Y(32.3)}">Средиземное</text><text class="sea" x="${X(34.42)}" y="${Y(32.3)+18}">(Великое) море</text>`;
+    s+=`<text class="sea" x="${X(35.62)}" y="${Y(31.6)}">Мёртвое</text><text class="sea" x="${X(35.62)}" y="${Y(31.6)+18}">(Солёное) море</text>`;
+    s+=`<text class="sea" x="${X(35.66)}" y="${Y(32.70)}">море Галилейское</text>`;
+    s+=`<text class="sea" x="${X(35.565)}" y="${Y(32.0)}">Иордан</text>`;
+    s+=`<text class="reg" x="${X(35.15)}" y="${Y(32.17)}" text-anchor="middle">гора Ефремова</text>`;
+    s+=`<text class="reg" x="${X(34.62)}" y="${Y(31.56)}" text-anchor="middle">филистимляне</text>`;
+    s+=`<text class="reg" x="${X(35.86)}" y="${Y(32.45)}" text-anchor="middle">Галаад</text>`;
+    s+=`<text class="reg" x="${X(35.05)}" y="${Y(31.35)}" text-anchor="middle">Иудея</text>`;
+    s+=`<rect x="${X(35.16)}" y="${Y(31.955)}" width="${0.14*kx}" height="${0.15*v.K}" fill="none" stroke="var(--mute)" stroke-dasharray="4 3" rx="4" style="cursor:pointer" id="box"/><text class="reg" x="${X(35.23)}" y="${Y(31.955)-8}" text-anchor="middle" style="font-size:13px">нажми, чтобы увеличить</text>`;
+  }else{
+    s+=`<text class="sea" x="${X(35.515)}" y="${Y(31.96)}" text-anchor="end">Иордан</text>`;
+    s+=`<text class="reg" x="${X(35.38)}" y="${Y(31.98)}">земля Вениамина</text>`;
+  }
+  let arrow='';if(mode==='path'&&step>0){const a=P[step-1],c=P[step];const inb=q=>!(q[1]>v.n||q[1]<v.s||q[2]<v.w||q[2]>v.e);if(inb(a)&&inb(c)){const px=X(a[2]),py=Y(a[1]),cx=X(c[2]),cy=Y(c[1]),dx=cx-px,dy=cy-py,d=Math.hypot(dx,dy);if(d>30){const ux=dx/d,uy=dy/d,rr=view==='all'?6:9;arrow=`<line x1="${(px+ux*10).toFixed(1)}" y1="${(py+uy*10).toFixed(1)}" x2="${(cx-ux*(rr+14)).toFixed(1)}" y2="${(cy-uy*(rr+14)).toFixed(1)}" stroke="var(--ink)" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#ah)"/>`;}}}
+  s+=`<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M1 1L9 5L1 9z" fill="var(--ink)"/></marker></defs>`+arrow;
+  P.forEach((p,i)=>{
+    const [nm,la,lo,b,so,sz]=p; if(la>v.n||la<v.s||lo<v.w||lo>v.e)return;
+    const op=mode==='path'?(i<step?0.95:i===step?1:0.3):1;
+    const x=X(lo),y=Y(la),side=view==='all'?so:sz,r=view==='all'?6:9;
+    let lab='';
+    if(!(view==='all'&&side==='c')){
+      const off=r+5;let tx=x+off,ty=y+5,an='start';
+      if(side==='l'){tx=x-off;an='end'} if(side==='b'){tx=x;ty=y+r+16;an='middle'}
+      lab=`<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${an}" style="${view==='zoom'?'font-size:17px':''}">${nm}</text>`;
+    }
+    const pul=(mode==='path'&&i===step)?`<circle class="pulse" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r*3}" fill="${COL[b]}" opacity=".5"/>`:'';
+    s+=`<g class="pt${i===sel?' on':''}" data-i="${i}" tabindex="0" role="button" aria-label="${nm}" opacity="${op}">${pul}<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${mode==='path'&&i===step?r*1.6:r}" fill="${COL[b]}"/>${lab}<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="16" fill="transparent" class="hit"/></g>`;
+  });
+  svg.innerHTML=s;
+  const bx=document.getElementById('box'); if(bx)bx.addEventListener('click',()=>setView('zoom'));
+}
+function show(i){
+  sel=i;const p=P[i],c=COL[p[3]];const box=document.getElementById('info');box.style.setProperty('--c',c);
+  box.innerHTML=`<h2></h2><p class="ref"></p><p></p><p class="src"></p>`;
+  box.querySelector('h2').textContent=p[0];box.querySelector('.ref').textContent=BOOK[p[3]]+' · '+p[6];box.querySelectorAll('p')[1].textContent=p[7];const sr=box.querySelector('.src');sr.textContent='Где это сейчас: '+p[9]+'. Координаты: ';const a=document.createElement('a');a.href='https://www.openbible.info/geo/preview/'+p[8];a.textContent='OpenBible.info';sr.appendChild(a);
+  const zoomOnly=view==='all'&&p[4]==='c'; if(zoomOnly)setView('zoom'); else draw();
+}
+function setView(v){view=v;document.getElementById('vAll').setAttribute('aria-pressed',v==='all');document.getElementById('vZoom').setAttribute('aria-pressed',v==='zoom');draw();}
+svg.addEventListener('click',e=>{const g=e.target.closest('.pt');if(g){if(mode==='path')go(+g.dataset.i);else show(+g.dataset.i)}});
+svg.addEventListener('keydown',e=>{const g=e.target.closest('.pt');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();show(+g.dataset.i)}});
+document.getElementById('vAll').addEventListener('click',()=>setView('all'));
+document.getElementById('vZoom').addEventListener('click',()=>setView('zoom'));
+document.getElementById('list').innerHTML=P.map((p,i)=>`<li><button data-i="${i}"><span class="dot" style="--c:${COL[p[3]]}"></span><span><b>${p[0]}</b> — ${p[7]}<small>${p[6]}</small></span></button></li>`).join('');
+document.getElementById('list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;const p=P[i];if(view==='zoom'&&(p[1]>V.zoom.n||p[1]<V.zoom.s||p[2]<V.zoom.w||p[2]>V.zoom.e))setView('all');show(i);document.querySelector('.scroll').scrollIntoView({behavior:'smooth',block:'start'});});
+function go(n){step=Math.max(0,Math.min(P.length-1,n));const p=P[step];const inZ=!(p[1]>V.zoom.n||p[1]<V.zoom.s||p[2]<V.zoom.w||p[2]>V.zoom.e);view=(p[4]==='c'||(view==='zoom'&&inZ))?'zoom':'all';if(p[4]==='c')view='zoom';document.getElementById('vAll').setAttribute('aria-pressed',view==='all');document.getElementById('vZoom').setAttribute('aria-pressed',view==='zoom');show(step);
+  document.getElementById('cnt').textContent=(step+1)+' / '+P.length;document.getElementById('bar').style.width=((step+1)/P.length*100)+'%';document.getElementById('rng').value=step+1;document.getElementById('next').textContent=step===P.length-1?'Сначала ↺':'Вперёд →';try{localStorage.setItem('map12step',step)}catch(e){}}
+function setMode(m){mode=m;document.getElementById('mAllP').setAttribute('aria-pressed',m==='all');document.getElementById('mPath').setAttribute('aria-pressed',m==='path');document.getElementById('pnav').hidden=m!=='path';document.getElementById('listbox').hidden=m==='path';
+  if(m==='path'){let st=0;try{st=+(localStorage.getItem('map12step')||0)}catch(e){}go(st)}else{draw()}}
+document.getElementById('mAllP').addEventListener('click',()=>setMode('all'));document.getElementById('mPath').addEventListener('click',()=>setMode('path'));
+document.getElementById('next').addEventListener('click',()=>go(step===P.length-1?0:step+1));document.getElementById('prev').addEventListener('click',()=>go(step-1));
+document.getElementById('rng').addEventListener('input',e=>go(+e.target.value-1));
+document.addEventListener('keydown',e=>{if(mode!=='path'||e.target.tagName==='INPUT')return;if(e.key==='ArrowRight')go(step+1);if(e.key==='ArrowLeft')go(step-1)});
+
+draw();
+}
+</script>
+<a href="../index.html" style="position:fixed;left:10px;bottom:10px;z-index:9999;background:#1d2bd8;color:#fff;font:600 13px/1 system-ui,sans-serif;padding:8px 11px;border-radius:999px;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.25);opacity:.85">← Главная</a></body>
+</html>
