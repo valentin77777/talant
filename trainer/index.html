@@ -144,7 +144,8 @@ function next(){const m=$('#main');if(!queue.length){m.innerHTML=`<div class="ca
   if(cur.t==='qa'){$('#chk').textContent='Показать ответ';$('#chk').onclick=()=>{box.querySelector('.fbx').innerHTML=`<div class="ans">${esc(cur.a)}</div><p class="vs"><b>${BL(cur)}</b> ${esc(cur.v)}</p>`;
     const a=document.querySelector('.actions');a.innerHTML='<button class="no" id="no">Не знал</button><button class="yes" id="yes">Знал</button>';
     const mark=v=>{P[cur.id]=v;save();stats();next()};$('#no').onclick=()=>mark(false);$('#yes').onclick=()=>mark(true)};$('#skip').onclick=next;return}
-  box.addEventListener('change',()=>{$('#er').textContent=''});
+  const inst=cur.t==='tf'||cur.t==='mc';if(inst)$('#chk').style.visibility='hidden';
+  box.addEventListener('change',()=>{$('#er').textContent='';if(inst&&!$('#chk').dataset.done){$('#chk').style.visibility='visible';$('#chk').onclick()}});
   $('#skip').onclick=next;
   $('#chk').onclick=()=>{if($('#chk').dataset.done){next();return}
     if(!answered(cur,box)){$('#er').textContent='Сначала выбери ответ.';return}
