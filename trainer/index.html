@@ -61,6 +61,8 @@ button:focus-visible,select:focus-visible,input:focus-visible+span{outline:3px s
 .result{font:700 40px "PT Serif",serif;margin:0}
 .note{font-size:13px;color:var(--mute);margin-top:16px}
 .empty{color:var(--mute)}
+#chBtn{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;margin:0 0 10px;min-height:46px;padding:0 14px;font-size:16px}#chBtn .sum{color:var(--mute);font-weight:400;font-size:14px;margin-left:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#chPanel{border:1px solid var(--line);border-radius:12px;padding:10px;margin:0 0 10px}#chPanel .chips{margin:0}#chOk{width:100%;margin-top:10px;min-height:44px}
 .chips .lbl{flex-basis:100%;font-size:13px;font-weight:700;color:var(--mute);margin:4px 0 0}
 .kinds{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.kinds button{min-height:38px;font-size:14px;padding:0 12px}
 .ans{margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--chip);border-left:4px solid var(--ok);font-size:18px;font-weight:700}
@@ -77,7 +79,7 @@ button.no{border-color:var(--bad);color:var(--bad)}button.yes{background:var(--o
 <button data-m="ex" aria-pressed="false">Пробный экзамен</button>
 <button data-m="vs" aria-pressed="false">Стихи 35+</button>
 </div>
-<div id="chipsBox"><div class="kinds" id="kinds" role="group" aria-label="Вид заданий"></div><div class="chips" id="chips" role="group" aria-label="Главы"></div></div>
+<div id="chipsBox"><div class="kinds" id="kinds" role="group" aria-label="Вид заданий"></div><button id="chBtn" aria-expanded="false" aria-controls="chPanel"></button><div id="chPanel" hidden><div class="chips" id="chips" role="group" aria-label="Главы"></div><button id="chOk" class="pri">Готово</button></div></div>
 <div class="stats" id="stats"></div>
 <div id="main"></div>
 <p class="note">Формат и баллы — как на конкурсе: I верно/неверно ×2, II один ответ ×4, III сопоставление ×2, IV несколько ответов ×5 (только полностью верный), V порядок частей стиха ×1. «Вопрос–ответ»: подумай, открой ответ и честно отметь «Знал» или «Не знал» — незнакомые попадут в «Мои ошибки». Прогресс хранится в этом браузере.</p>
@@ -93,9 +95,14 @@ let P={};try{P=JSON.parse(localStorage.getItem('tvd_prog')||'{}')}catch(e){}
 const save=()=>{try{localStorage.setItem('tvd_prog',JSON.stringify(P))}catch(e){}};
 const K=x=>(x.b||1)*100+x.c,BL=x=>(x.b||1)+' Цар';const CH=[...new Set(I.map(K))].sort((a,b)=>a-b);let kind='all';const KD=[['all','Все'],['test','Тестовые'],['qa','Вопрос–ответ']];const F=x=>sel.has(K(x))&&(kind==='all'||(kind==='qa')===(x.t==='qa'));
 let sel=new Set(CH),mode='ch',queue=[],cur=null,timerId=null;
-function chips(){$('#chips').innerHTML=`<button data-c="all" aria-pressed="${sel.size===CH.length}">Все</button>`+CH.map((c,i)=>(i===0||Math.floor(CH[i-1]/100)!==Math.floor(c/100)?`<span class="lbl">${Math.floor(c/100)} Царств</span>`:'')+`<button data-c="${c}" aria-pressed="${sel.has(c)&&sel.size!==CH.length}">${c%100}</button>`).join('');
+function chSum(){if(sel.size===CH.length)return 'все';const g={};[...sel].sort((a,b)=>a-b).forEach(c=>{(g[Math.floor(c/100)]=g[Math.floor(c/100)]||[]).push(c%100)});return Object.keys(g).map(b=>b+' Цар: '+g[b].join(', ')).join('; ')}
+function chBtn(){const o=!$('#chPanel').hidden;$('#chBtn').innerHTML=`<span>${o?'▴':'▾'} Выбрать главы</span><span class="sum">${esc(chSum())}</span>`;$('#chBtn').setAttribute('aria-expanded',o)}
+let chDirty=false;
+function chips(){chBtn();$('#chips').innerHTML=`<button data-c="all" aria-pressed="${sel.size===CH.length}">Все</button>`+CH.map((c,i)=>(i===0||Math.floor(CH[i-1]/100)!==Math.floor(c/100)?`<span class="lbl">${Math.floor(c/100)} Царств</span>`:'')+`<button data-c="${c}" aria-pressed="${sel.has(c)&&sel.size!==CH.length}">${c%100}</button>`).join('');
   $('#kinds').innerHTML=KD.map(([k,t])=>`<button data-k="${k}" aria-pressed="${kind===k}">${t}</button>`).join('');$('#kinds').querySelectorAll('button').forEach(b=>b.onclick=()=>{kind=b.dataset.k;chips();start()});
-  $('#chips').querySelectorAll('button').forEach(b=>b.onclick=()=>{const c=b.dataset.c;if(c==='all')sel=new Set(CH);else{const n=+c;if(sel.size===CH.length)sel=new Set([n]);else if(sel.has(n)){sel.delete(n);if(!sel.size)sel=new Set(CH)}else sel.add(n)}chips();start()});}
+  $('#chips').querySelectorAll('button').forEach(b=>b.onclick=()=>{const c=b.dataset.c;if(c==='all')sel=new Set(CH);else{const n=+c;if(sel.size===CH.length)sel=new Set([n]);else if(sel.has(n)){sel.delete(n);if(!sel.size)sel=new Set(CH)}else sel.add(n)}chips();stats();chDirty=true});}
+$('#chBtn').onclick=()=>{const o=$('#chPanel').hidden;$('#chPanel').hidden=!o;chBtn();if(!o&&chDirty){chDirty=false;start()}};
+$('#chOk').onclick=()=>{$('#chPanel').hidden=true;chBtn();if(chDirty){chDirty=false;start()}};
 function stats(){const pool=I.filter(F);const done=pool.filter(x=>x.id in P),ok=done.filter(x=>P[x.id]);
   $('#stats').innerHTML=`<span>Заданий: <b>${pool.length}</b></span><span>Пройдено: <b>${done.length}</b></span><span>Верно: <b>${done.length?Math.round(ok.length/done.length*100):0}%</b></span><span>Ошибок к повтору: <b>${pool.filter(x=>P[x.id]===false).length}</b></span>`;}
 const verse=v=>`<p class="vs">${esc(v)}</p>`;
