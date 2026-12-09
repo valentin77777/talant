@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Тренажёр «Талант в действии»</title>
+<title>Тренажёр</title>
 <link href="https://fonts.googleapis.com/css2?family=PT+Serif:wght@400;700&family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: focused exam room, encouraging, precise
@@ -17,7 +17,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "PT Sans",system-ui,sans-serif;overflow-x:clip}
 .wrap{max-width:820px;margin:0 auto;padding:clamp(14px,3vw,30px) max(4vw,12px) 40px}
 h1{font:700 clamp(26px,5vw,38px)/1.05 "PT Serif",serif;margin:0 0 4px;text-wrap:balance}
-.sub{color:var(--mute);margin:0 0 12px;font-size:15px}
+h1{margin-bottom:14px}
 .tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
 button,select{font:700 16px "PT Sans";min-height:46px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;padding:0 12px}
 select{font-weight:400;padding:0 8px}
@@ -71,8 +71,7 @@ button.no{border-color:var(--bad);color:var(--bad)}button.yes{background:var(--o
 </head>
 <body>
 <div class="wrap">
-<h1>Тренажёр «Талант в действии»</h1>
-<p class="sub">1–2 Царств · категория 35+ · Синодальный перевод. Тестовых заданий (1–2 Царств): 2132. Вопросов с ответами (1–2 Царств): 413. Всё сверено со стихом.</p>
+<h1>Тренажёр</h1>
 <div class="tabs" role="group" aria-label="Режим">
 <button data-m="ch" aria-pressed="true">По главам</button>
 <button data-m="err" aria-pressed="false">Мои ошибки</button>
@@ -82,7 +81,7 @@ button.no{border-color:var(--bad);color:var(--bad)}button.yes{background:var(--o
 <div id="chipsBox"><div class="kinds" id="kinds" role="group" aria-label="Вид заданий"></div><button id="chBtn" aria-expanded="false" aria-controls="chPanel"></button><div id="chPanel" hidden><div class="chips" id="chips" role="group" aria-label="Главы"></div><button id="chOk" class="pri">Готово</button></div></div>
 <div class="stats" id="stats"></div>
 <div id="main"></div>
-<p class="note">Формат и баллы — как на конкурсе: I верно/неверно ×2, II один ответ ×4, III сопоставление ×2, IV несколько ответов ×5 (только полностью верный), V порядок частей стиха ×1. «Вопрос–ответ»: подумай, открой ответ и честно отметь «Знал» или «Не знал» — незнакомые попадут в «Мои ошибки». Прогресс хранится в этом браузере.</p>
+<p class="note">«Вопрос–ответ»: подумай, открой ответ и честно отметь «Знал» или «Не знал» — незнакомые попадут в «Мои ошибки». Прогресс хранится в этом браузере.</p>
 </div>
 <script>
 {
