@@ -111,6 +111,13 @@ W.forEach(x=>{x.a=pd(x.f);x.z=pd(x.t)});
 const STAGES={1:'Знакомство',2:'Глубокое изучение',3:'Тренировка',4:'Финиш'};
 const PASSN={1:'первое чтение',2:'второе чтение',3:'третье чтение'};
 function weekOf(n){return W.find(x=>n>=x.a&&n<=x.z)||(n<W[0].a?null:W[W.length-1])}
+// personal plan: starts the day the person starts, ends at the contest; stage lengths keep the plan's proportions
+const FR=[41,35,21,13];
+const SNOTE={1:'Первое чтение всех 68 глав: заголовок, пересказ, проверка',2:'Второе чтение: глубже, задания, люди и числа',3:'Третье чтение (можно на слух) и ежедневные задания',4:'Пробные экзамены, ошибки и стихи'};
+function stages(){const s=M.start||TODAY;const D=Math.max(8,CONTEST-s+1);let a=s,acc=0;const out=[];
+  for(let i=0;i<4;i++){acc+=FR[i];const z=i===3?s+D-1:s+Math.round(D*acc/110)-1;out.push({st:i+1,a,z,pass:[1,2,3,0][i]});a=z+1}return out}
+function stageOf(n){const S=stages();return S.find(x=>n>=x.a&&n<=x.z)||(n<S[0].a?S[0]:S[3])}
+function dayNo(n){return n-(M.start||TODAY)+1}
 
 // ---------- storage ----------
 const LS={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -159,19 +166,16 @@ function anyRead(k){return !!(M.read[1][k]||M.read[2][k]||M.read[3][k])}
 
 // ---------- today's plan ----------
 function readingFor(n){
-  const wk=weekOf(n);if(!wk||!wk.pass)return {wk,today:[],catchup:[],sunday:wd(n)===0};
-  const days=[];for(let d=wk.a;d<=wk.z;d++)if(wd(d)!==0)days.push(d);
-  const sunday=wd(n)===0;
-  const idx=sunday?days.length-1:days.indexOf(n);
-  const L=wk.ch,P=wk.pass;
-  const target=Math.ceil(L.length*(idx+1)/days.length);
-  const doneToday=k=>M.read[P][k]===n;
-  const want=L.slice(0,target).filter(k=>!M.read[P][k]||doneToday(k));
-  // chapters from previous weeks of the same pass still unread
-  const catchup=[];W.filter(x=>x.pass===P&&x.z<wk.a).forEach(x=>x.ch.forEach(k=>{if(!M.read[P][k])catchup.push(k)}));
-  return {wk,today:sunday?[]:want.slice(0,4),more:Math.max(0,want.length-4),catchup,sunday,P,left:L.filter(k=>!M.read[P][k]).length};
+  const S=stageOf(n);const sunday=wd(n)===0;
+  if(!S.pass)return {S,today:[],todayP:[],P:0,sunday,quota:0,left:0};
+  const queue=[];for(let p=1;p<=S.pass;p++)ALLCH.forEach(k=>{if(!M.read[p][k]||M.read[p][k]===n)queue.push([p,k])});
+  let days=0;for(let d=n;d<=S.z;d++)if(wd(d)!==0)days++;
+  const quota=queue.length?Math.min(5,Math.max(1,Math.ceil(queue.length/Math.max(1,days)))):0;
+  const t=sunday?[]:queue.slice(0,quota);
+  return {S,today:t.map(x=>x[1]),todayP:t.map(x=>x[0]),P:t.length?t[0][0]:S.pass,quota,sunday,days,
+    left:queue.filter(x=>M.read[x[0]][x[1]]!==n).length};
 }
-function verseIdx(n){const wk=weekOf(n);if(!wk)return 0;return Math.min(10,wk.w)}
+function verseIdx(n){return Math.max(1,Math.min(10,Math.floor((n-(M.start||TODAY))/7)+1))}
 
 // ---------- views ----------
 function tab(t){document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
@@ -180,8 +184,8 @@ function tab(t){document.querySelectorAll('.tabs button').forEach(b=>b.setAttrib
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 
 function header(){
-  const wk=weekOf(TODAY);const left=CONTEST-TODAY;
-  $('#sub').textContent=fd(TODAY)+' · '+(wk?('неделя '+wk.w+' из 16 · этап «'+STAGES[wk.st]+'»'):'план начинается 1 декабря')+' · до конкурса '+left+' '+plural(left,'день','дня','дней');
+  const left=CONTEST-TODAY;const S=stageOf(TODAY);
+  $('#sub').textContent=fd(TODAY)+(M.start?' · день '+dayNo(TODAY)+' · этап «'+STAGES[S.st]+'»':'')+' · до конкурса '+left+' '+plural(left,'день','дня','дней');
 }
 function plural(n,a,b,c){n=Math.abs(n)%100;const m=n%10;if(n>10&&n<20)return c;if(m>1&&m<5)return b;if(m===1)return a;return c}
 
@@ -205,26 +209,27 @@ function chapterCard(k,P){
 
 async function renderToday(){
   header();await loadBank().catch(()=>null);
-  const v=$('#v-today');const R=readingFor(TODAY);const wk=R.wk;
+  const v=$('#v-today');const R=readingFor(TODAY);
   let h='';
   if(!M.onboarded){
     h+=`<div class="card hero"><h2 style="margin-top:0">Начнём</h2><p>Я веду тебя по плану подготовки: каждый день говорю, что читать, что слушать и что проверить. Отмечаешь, что сделал, — я запоминаю и подстраиваю следующий шаг. Вопросы из тренажёра возвращаются через 1, 3, 7, 14 и 30 дней, пока не запомнятся.</p><p>Сначала отметь главы, которые ты уже прочитал.</p><button class="pri" id="onb">Отметить прочитанное</button></div>`;
   }
-  if(!wk){v.innerHTML=h+`<div class="card">План начинается 1 декабря.</div>`;bind();return}
-  h+=`<div class="card hero"><div class="mute small">Неделя ${wk.w} · ${fd(wk.a)} – ${fd(wk.z)}</div><h2 style="margin:4px 0 6px">${esc(wk.note)}</h2>`;
-  if(R.P){const tot=wk.ch.length,dn_=tot-R.left;h+=`<div class="bar"><i style="width:${Math.round(dn_/tot*100)}%"></i></div><div class="mute small">Прочитано за неделю: ${dn_} из ${tot}</div>`}
-  h+=`</div>`;
-  // what to do now
-  const plan=[];
-  if(R.sunday&&R.P)plan.push('Воскресенье — день повторения: новых глав нет.');
-  h+=`<h2>Что сделать сегодня</h2>`;
-  if(R.today.length){const first=R.today.find(k=>stepsDone(k,R.P)[0]<stepsDone(k,R.P)[1])||R.today[0];
-    h+=chapterCard(first,R.P);
-    const rest=R.today.filter(k=>k!==first);
-    if(rest.length)h+=`<div class="card"><div class="small mute">Дальше на сегодня</div>${rest.map(k=>{const [d,t]=stepsDone(k,R.P);return `<div class="step"><span class="chk ${d===t?'on':''}">${d===t?'✓':''}</span><div class="body row" style="justify-content:space-between"><span><b>${chName(k)}</b> <span class="mute small">${d} из ${t}</span></span><button data-open="${k}">Открыть</button></div></div>`}).join('')}</div>`;if(R.more)h+=`<div class="mute small">И ещё ${R.more} ${plural(R.more,'глава','главы','глав')} этой недели ждут — дойдём до них в следующие дни.</div>`}
-  else if(R.P&&!R.sunday)h+=`<div class="card">На сегодня новые главы прочитаны. ${R.left?`До конца недели осталось ${R.left}.`:'Неделя закрыта!'} </div>`;
-  if(R.sunday&&R.P)h+=`<div class="card">Сегодня воскресенье — день повторения всего, что прошёл за неделю. Новых глав нет.</div>`;
-  if(R.catchup&&R.catchup.length){h+=`<div class="card"><h3>Догнать план</h3><p class="mute small">С прошлых недель не отмечены: ${R.catchup.slice(0,12).map(chShort).join(', ')}${R.catchup.length>12?' …':''}. Возьми по одной-две в день сверх плана или отметь, если уже читал.</p><div class="row">${R.catchup.slice(0,2).map(k=>`<button data-open="${k}">${chShort(k)}</button>`).join('')}</div></div>`}
+  const S=R.S;
+  if(M.onboarded){
+    h+=`<div class="card hero"><div class="mute small">Этап ${S.st} из 4 · «${STAGES[S.st]}» · ${fd(S.a)} – ${fd(S.z)}</div><h2 style="margin:4px 0 6px">${esc(SNOTE[S.st])}</h2>`;
+    if(S.pass){const tot=68*S.pass;const done=[1,2,3].slice(0,S.pass).reduce((t,p)=>t+ALLCH.filter(k=>M.read[p][k]).length,0);
+      h+=`<div class="bar"><i style="width:${Math.round(done/tot*100)}%"></i></div><div class="mute small">${[1,2,3].slice(0,S.pass).map(p=>`${p}-е чтение: ${ALLCH.filter(k=>M.read[p][k]).length} из 68`).join(' · ')} · темп: ${R.quota} ${plural(R.quota,'глава','главы','глав')} в день, чтобы успеть к ${fd(S.z)}</div>`}
+    h+=`</div>`;
+    h+=`<h2>Что сделать сегодня</h2>`;
+    if(R.today.length){const pk=k=>R.todayP[R.today.indexOf(k)];
+      const first=R.today.find(k=>{const d=stepsDone(k,pk(k));return d[0]<d[1]})||R.today[0];
+      h+=chapterCard(first,pk(first));
+      const rest=R.today.filter(k=>k!==first);
+      if(rest.length)h+=`<div class="card"><div class="small mute">Дальше на сегодня</div>${rest.map(k=>{const [d,t]=stepsDone(k,pk(k));return `<div class="step"><span class="chk ${d===t?'on':''}">${d===t?'✓':''}</span><div class="body row" style="justify-content:space-between"><span><b>${chName(k)}</b> <span class="mute small">${d} из ${t}</span></span><button data-open="${k}">Открыть</button></div></div>`}).join('')}</div>`;
+      h+=`<div class="mute small">Сделаешь больше — завтрашний темп станет легче. Не успеешь — я распределю остаток на следующие дни.</div>`}
+    else if(R.sunday&&S.pass)h+=`<div class="card">Сегодня воскресенье — день повторения всего, что прошёл за неделю. Новых глав нет.</div>`;
+    else if(S.pass)h+=`<div class="card">Все главы этого этапа прочитаны. Отлично! Займись повторением ниже.</div>`;
+  }
   // spaced review
   await loadBank().catch(()=>null);
   if(BANK){
@@ -233,10 +238,11 @@ async function renderToday(){
     if(n)h+=`<p class="small">Пора вспомнить: <b>${rv.length}</b> ${plural(rv.length,'вопрос','вопроса','вопросов')} из глав, которые ты уже прошёл. Сегодня — ${n}, это ~${Math.ceil(n*0.4)} мин.</p><button class="pri" data-quiz="review">Начать повторение</button>`;
     else h+=`<p class="small mute">${Object.keys(SRS).length?'Сегодня повторять нечего — всё по графику. Отлично!':'Повторения появятся после первых проверок по главам.'}</p>`;
     h+=`</div>`;
-    if(wk.st>=3){h+=`<div class="card"><h3>${wk.w>=15?'Пробный экзамен':'Смешанные задания'}</h3><p class="small">${wk.w>=15?'60 минут с таймером в тренажёре, как на конкурсе.':'20 вопросов вперемешку из слабых глав.'}</p>${wk.w>=15?`<a href="trainer/index.html"><button class="pri">Открыть тренажёр</button></a>`:`<button class="pri" data-quiz="weak">Начать</button>`}</div>`}
-    if(wk.exam===1){h+=`<div class="card"><h3>Первый пробный экзамен</h3><p class="small">На этой неделе — чтобы увидеть формат. В тренажёре: «Экзамен».</p><a href="trainer/index.html"><button>Открыть тренажёр</button></a></div>`}
+    const S2=R.S;
+    if(M.onboarded&&S2.st>=3){h+=`<div class="card"><h3>${S2.st===4?'Пробный экзамен':'Смешанные задания'}</h3><p class="small">${S2.st===4?'60 минут с таймером в тренажёре, как на конкурсе.':'20 вопросов вперемешку из слабых глав.'}</p>${S2.st===4?`<a href="trainer/index.html"><button class="pri">Открыть тренажёр</button></a>`:`<button class="pri" data-quiz="weak">Начать</button>`}</div>`}
+    if(M.onboarded&&S2.st===1&&S2.z-TODAY<7){h+=`<div class="card"><h3>Первый пробный экзамен</h3><p class="small">На этой неделе — чтобы увидеть формат. В тренажёре: «Экзамен».</p><a href="trainer/index.html"><button>Открыть тренажёр</button></a></div>`}
     // verses
-    const vi=verseIdx(TODAY);if(VERSES.length){const learned=VERSES.slice(0,vi);const nv=VERSES[vi-1];
+    const vi=verseIdx(TODAY);if(M.onboarded&&VERSES.length){const learned=VERSES.slice(0,vi);const nv=VERSES[vi-1];
       h+=`<div class="card"><h3>Стихи для заучивания</h3><p class="small">Стих недели: <b>${esc(nv.r)}</b>. Выучено по плану: ${learned.length} из ${VERSES.length}. Проговори все по памяти — 3 минуты.</p><button data-verses="1">Повторить стихи (${learned.length})</button></div>`}
   }else h+=`<div class="card mute small">Не удалось загрузить вопросы тренажёра. Проверь интернет и обнови страницу.</div>`;
   // what next hint
@@ -266,7 +272,7 @@ function bind(){
   document.querySelectorAll('[data-title]').forEach(i=>i.onchange=()=>{const k=i.dataset.title;M.title[k]=i.value.trim();if(!M.title[k])delete M.title[k];save();renderToday();toast('Заголовок сохранён')});
   document.querySelectorAll('[data-quiz]').forEach(b=>b.onclick=()=>startQuiz(b.dataset.quiz));
   document.querySelectorAll('[data-timer]').forEach(b=>b.onclick=()=>timer(b,b.dataset.timer));
-  document.querySelectorAll('[data-listen]').forEach(a=>a.addEventListener('click',()=>{const k=a.dataset.listen;const P=readingFor(TODAY).P||1;(M.listen[k]=M.listen[k]||{})[P]=TODAY;save()}));
+  document.querySelectorAll('[data-listen]').forEach(a=>a.addEventListener('click',()=>{const k=a.dataset.listen;const P=curP(k);(M.listen[k]=M.listen[k]||{})[P]=TODAY;save()}));
   document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openChapter(b.dataset.open));
   document.querySelectorAll('[data-verses]').forEach(b=>b.onclick=()=>startVerses());
   const o=$('#onb');if(o)o.onclick=onboarding;
@@ -275,9 +281,9 @@ function stepsDone(k,P){const b=+k[0];const kings=b<3;const a=[!!M.read[P][k]];
   if(P===1)a.push(!!M.title[k]);if(P<3)a.push(!!(M.retell[k]&&M.retell[k][P]));if(kings&&P<3)a.push(!!(M.listen[k]&&M.listen[k][P]));
   if(kings)a.push(!!(M.chk[k]&&M.chk[k].p&&M.chk[k].p[P]));else a.push(!!(M.chk[k]&&M.chk[k].self));
   return [a.filter(Boolean).length,a.length]}
-function curP(){return readingFor(TODAY).P||1}
+function curP(k){const R=readingFor(TODAY);const i=k?R.today.indexOf(k):-1;return i>=0?R.todayP[i]:(R.P||1)}
 function toggleStep(id){
-  const [kind,k]=id.split(':');const P=dlgP||curP();
+  const [kind,k]=id.split(':');const P=dlgP||curP(k);
   if(kind==='read'){if(M.read[P][k])delete M.read[P][k];else M.read[P][k]=TODAY}
   else if(kind==='title'){const i=document.querySelector(`[data-title="${k}"]`);if(i&&!i.value.trim()){i.focus();toast('Впиши заголовок');return}if(i)M.title[k]=i.value.trim()}
   else if(kind==='retell'){M.retell[k]=M.retell[k]||{};if(M.retell[k][P])delete M.retell[k][P];else M.retell[k][P]=TODAY}
@@ -287,7 +293,7 @@ function toggleStep(id){
   save();if(dlgP)openChapter(k,dlgP);else renderToday();
 }
 function timer(btn,k){let t=60;btn.disabled=true;const iv=setInterval(()=>{t--;btn.textContent='⏱ '+t+' с';if(t<=0){clearInterval(iv);btn.textContent='Время!';btn.disabled=false;
-  if(navigator.vibrate)navigator.vibrate(200);const P=dlgP||curP();(M.retell[k]=M.retell[k]||{})[P]=TODAY;save();toast('Пересказ отмечен');setTimeout(()=>dlgP?openChapter(k,dlgP):renderToday(),800)}},1000)}
+  if(navigator.vibrate)navigator.vibrate(200);const P=dlgP||curP(k);(M.retell[k]=M.retell[k]||{})[P]=TODAY;save();toast('Пересказ отмечен');setTimeout(()=>dlgP?openChapter(k,dlgP):renderToday(),800)}},1000)}
 
 // ---------- chapter dialog ----------
 let dlgP=0;
@@ -317,9 +323,8 @@ $('#dlg').addEventListener('close',()=>{dlgP=0;const t=document.querySelector('.
 
 // ---------- onboarding ----------
 function onboarding(){
-  const wk=weekOf(TODAY);const before=[];W.filter(x=>x.pass===1&&wk&&x.z<wk.a).forEach(x=>before.push(...x.ch));
-  const sel=new Set(Object.keys(M.read[1]).length?Object.keys(M.read[1]):before);
-  const draw=()=>{let h=`<h2 style="margin-top:0">Что ты уже прочитал?</h2><p class="small mute">По плану к этой неделе — ${before.length?before.map(chShort)[0]+' … '+before.map(chShort).slice(-1)[0]:'пока ничего'}. Я отметил это заранее — поправь, если не так.</p>`;
+  const sel=new Set(Object.keys(M.read[1]));
+  const draw=()=>{let h=`<h2 style="margin-top:0">Что ты уже прочитал?</h2><p class="small mute">Отметь только главы, которые уже прочитал. Если начинаешь с нуля — просто нажми «Готово»: начнём с 1 Царств, глава 1. План я растяну от сегодняшнего дня до конкурса.</p>`;
     for(const b of [1,2,3]){h+=`<div class="small"><b>${BOOKS[b].n}</b></div><div class="grid">`;for(let c=1;c<=BOOKS[b].cnt;c++){const k=key(b,c);h+=`<button aria-pressed="${sel.has(k)}" data-k="${k}">${c}</button>`}h+=`</div>`}
     h+=`<p class="small"><label><input type="checkbox" id="imp" checked> Учесть мои прошлые ответы в тренажёре</label></p><div class="row"><button class="pri" id="obok">Готово</button><button id="obx">Отмена</button></div>`;
     $('#dlgb').innerHTML=h;
@@ -327,7 +332,7 @@ function onboarding(){
     $('#obx').onclick=()=>$('#dlg').close();
     $('#obok').onclick=async()=>{const old=M.read[1];M.read[1]={};sel.forEach(k=>M.read[1][k]=old[k]||TODAY-1);
       if($('#imp').checked){await loadBank().catch(()=>null);if(BANK){let n=0;BANK.forEach(x=>{if(x.id in TVD&&!SRS[x.id]){SRS[x.id]=[TVD[x.id]?1:0,TODAY-1,TVD[x.id]?1:0,TVD[x.id]?0:1];n++}});if(n)toast('Учтено ответов из тренажёра: '+n)}}
-      M.onboarded=TODAY;save();$('#dlg').close()};
+      if(!M.start)M.start=TODAY;M.onboarded=M.onboarded||TODAY;save();$('#dlg').close()};
   };
   draw();$('#dlg').showModal();
 }
@@ -338,7 +343,7 @@ function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random
 async function startQuiz(kind){
   await loadBank();
   let list=[],title='',mode=kind;
-  if(kind.startsWith('ch:')){const k=kind.slice(3);const P=dlgP||curP();const lim=P===2?15:10;
+  if(kind.startsWith('ch:')){const k=kind.slice(3);const P=dlgP||curP(k);const lim=P===2?15:10;
     const it=(BYCH[k]||[]).slice();
     // first unseen, then weakest
     it.sort((a,b)=>{const sa=SRS[a.id],sb=SRS[b.id];return (sa?1:0)-(sb?1:0)||((sa?sa[0]:0)-(sb?sb[0]:0))||Math.random()-.5});
@@ -459,9 +464,9 @@ async function renderProg(){
   $('#rep').onclick=()=>{const t=report();(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Отчёт скопирован'),()=>{$('#dlgb').innerHTML=`<h3>Отчёт</h3><textarea style="min-height:240px">${esc(t)}</textarea><button onclick="document.getElementById('dlg').close()">Закрыть</button>`;$('#dlg').showModal()})};
 }
 function report(){
-  const st=M.stat,pc=a=>a[1]?Math.round(a[0]/a[1]*100)+'%':'нет данных';const wk=weekOf(TODAY);
+  const st=M.stat,pc=a=>a[1]?Math.round(a[0]/a[1]*100)+'%':'нет данных';const S=stageOf(TODAY);
   const lines=[`Мой прогресс подготовки к конкурсу «Талант в действии» (1–2 Царств, Евреям, Синодальный перевод) на ${fd(TODAY)}.`,
-   wk?`Неделя плана ${wk.w} из 16: ${wk.note}.`:'',
+   M.start?`Начал ${fd(M.start)}, сегодня день ${dayNo(TODAY)}. Этап ${stageOf(TODAY).st} из 4 «${STAGES[stageOf(TODAY).st]}»: ${SNOTE[stageOf(TODAY).st]}.`:'',
    `Прочитано: 1-е чтение ${ALLCH.filter(k=>M.read[1][k]).length}/68, 2-е ${ALLCH.filter(k=>M.read[2][k]).length}/68, 3-е ${ALLCH.filter(k=>M.read[3][k]).length}/68.`,
    `Верных ответов всего: ${pc(st.all)} (${st.all[1]}). На повторах через 3+ дня: ${pc(st.mem)}. Открытые вопросы: ${pc(st.open)}.`,
    'Знание по главам (освоено вопросов, %):'];
@@ -475,11 +480,12 @@ function report(){
 // ---------- settings ----------
 function renderSet(){
   header();
-  $('#v-set').innerHTML=`<div class="card"><h3>Прочитанные главы</h3><p class="small">Отметь заново, что уже прочитал в первый раз.</p><button id="s-onb">Отметить прочитанное</button></div>
+  $('#v-set').innerHTML=`<div class="card"><h3>Мой план</h3><p class="small">${M.start?`Начал ${fd(M.start)}. Этапы: ${stages().map(x=>`«${STAGES[x.st]}» ${fd(x.a)}–${fd(x.z)}`).join('; ')}.`:'План ещё не начат.'}</p><div class="row"><button id="s-onb">Отметить прочитанное</button><button id="s-restart">Начать план с сегодняшнего дня</button></div></div>
   <div class="card"><h3>Перенести на другое устройство</h3><p class="small">Прогресс хранится в этом браузере. Чтобы продолжить на другом телефоне или компьютере, скопируй код и вставь его там.</p><div class="row"><button id="s-exp">Скопировать код</button><button id="s-imp">Вставить код</button></div></div>
-  <div class="card"><h3>Как я работаю</h3><p class="small">Каждый день я смотрю на неделю плана и на то, что ты отметил, и выдаю главы на сегодня. Если отстал — показываю, что догнать. Каждый ответ в проверке я запоминаю: верный ответ возвращается через 1, 3, 7, 14, 30 и 60 дней, неверный — на следующий день. Ответы из проверок попадают и в тренажёр, в «Мои ошибки».</p><p class="small"><b>Знаю</b> — сколько вопросов по прочитанным главам ты уже освоил (ответил верно хотя бы дважды подряд). <b>Помню</b> — сколько верных ответов, когда с прошлого раза прошло 3 дня и больше. <b>Понимаю</b> — верные ответы на открытые вопросы, своими словами.</p></div>
+  <div class="card"><h3>Как я работаю</h3><p class="small">План начинается в день, когда ты начал, и идёт с первой непрочитанной главы до конкурса: четыре этапа — знакомство, глубокое изучение, тренировка, финиш. Каждый день я смотрю, сколько глав осталось и сколько дней до конца этапа, и выдаю главы на сегодня. Сделал больше — завтра будет легче; отстал — остаток распределится на следующие дни. Воскресенье — день повторения. Каждый ответ в проверке я запоминаю: верный ответ возвращается через 1, 3, 7, 14, 30 и 60 дней, неверный — на следующий день. Ответы из проверок попадают и в тренажёр, в «Мои ошибки».</p><p class="small"><b>Знаю</b> — сколько вопросов по прочитанным главам ты уже освоил (ответил верно хотя бы дважды подряд). <b>Помню</b> — сколько верных ответов, когда с прошлого раза прошло 3 дня и больше. <b>Понимаю</b> — верные ответы на открытые вопросы, своими словами.</p></div>
   <div class="card"><h3>Начать заново</h3><p class="small mute">Сотрёт отметки ментора и интервалы повторения. Ответы в тренажёре останутся.</p><button id="s-reset">Сбросить прогресс ментора</button></div>`;
   $('#s-onb').onclick=onboarding;
+  $('#s-restart').onclick=()=>{if(confirm('Начать план заново с сегодняшнего дня? Отметки о прочитанном и ответы сохранятся.')){M.start=TODAY;save();tab('today')}};
   $('#s-exp').onclick=()=>{const code=btoa(unescape(encodeURIComponent(JSON.stringify({m:M,s:SRS,t:TVD,st:LS.get('talant_story_seen',{})}))));
     (navigator.clipboard?navigator.clipboard.writeText(code):Promise.reject()).then(()=>toast('Код скопирован'),()=>{$('#dlgb').innerHTML=`<h3>Код прогресса</h3><textarea style="min-height:160px">${code}</textarea><button onclick="document.getElementById('dlg').close()">Закрыть</button>`;$('#dlg').showModal()})};
   $('#s-imp').onclick=()=>{$('#dlgb').innerHTML=`<h3>Вставь код</h3><textarea id="ic" style="min-height:160px"></textarea><div class="row" style="margin-top:8px"><button class="pri" id="icok">Загрузить</button><button onclick="document.getElementById('dlg').close()">Отмена</button></div>`;$('#dlg').showModal();
